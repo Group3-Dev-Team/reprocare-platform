@@ -24,6 +24,7 @@ import { BookingContactModal } from '../components/BookingContactModal';
 import { Pagination } from '../components/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '../components/Feedback';
 import { GoogleRatingCard, PublicFeedbackSection } from '../components/PublicFeedback';
+import { DemoPublicFeedback, hasDemoPublicFeedback } from '../components/DemoPublicFeedback';
 import NotFoundPage from './NotFoundPage';
 import '../styles/resource-pages.css';
 
@@ -316,7 +317,9 @@ function FacilityDetails({ slug }) {
             )}
           </section>
 
-          <PublicFeedbackSection slug={f.slug} summary={publicSummary} onWrittenCount={setPublicWritten} liveGoogle={googleRating} />
+          {hasDemoPublicFeedback(f)
+            ? <DemoPublicFeedback onWrittenCount={setPublicWritten} />
+            : <PublicFeedbackSection slug={f.slug} summary={publicSummary} onWrittenCount={setPublicWritten} liveGoogle={googleRating} />}
         </div>
 
         <aside className="detail-side">
