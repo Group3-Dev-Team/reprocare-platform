@@ -51,7 +51,22 @@ function FacilityDetails({ slug }) {
   const googleRating = publicSummary.data?.google || liveRating(live);
   const { hash, key: locationKey } = useLocation();
   useEffect(() => {
-    if (f && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+    const target = f && hash ? document.getElementById(hash.slice(1)) : null;
+    if (!target) return undefined;
+    target.scrollIntoView();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    // Sections above the target load asynchronously; keep it aligned until layout settles or the user takes over.
+    const userEvents = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+    const observer = new ResizeObserver(() => target.scrollIntoView());
+    const stop = () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      userEvents.forEach((name) => window.removeEventListener(name, stop));
+    };
+    const timer = setTimeout(stop, 4000);
+    userEvents.forEach((name) => window.addEventListener(name, stop, { passive: true }));
+    observer.observe(document.body);
+    return stop;
   }, [f, hash, locationKey, hash === '#google-feedback' ? publicSummary.data : null]);
   const notFound = facility.error?.status === 404;
   useDocumentTitle(
