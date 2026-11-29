@@ -604,6 +604,13 @@ export default function FindCarePage({ variant = 'facilities' }) {
           )}
           {data && data.total > 0 && (
             <>
+              {(sort === 'google_rating' || sort === 'google_count') && data.items.some((item) => !item.google_rating) && (
+                <p className="small muted directory-filter-note" role="status">
+                  {data.page === 1 && !data.items[0].google_rating
+                    ? 'None of these facilities has a stored Google Maps rating, so they cannot be ranked by Google Maps ratings. They are listed alphabetically.'
+                    : 'Facilities without a stored Google Maps rating are listed alphabetically after rated ones.'}
+                </p>
+              )}
               <div className={view === "grid" ? "result-list directory-results-grid" : "result-list"}>
                 {data.items.map((f) => (
                   <FacilityCard key={f.slug} facility={f} hasPublicFeedback={publicReviews} highlightService={params.get('service')} selected={selected === f.slug} onSelect={view === 'map' ? setSelected : undefined} onRequest={canBook ? setRequesting : undefined} />

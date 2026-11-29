@@ -5,6 +5,8 @@ import { facilityDisplayName } from '../data/facilityNames';
 import { api } from '../services/api';
 import FindCarePage from '../pages/FindCarePage';
 
+vi.mock('../components/FacilityCard', () => ({ FacilityCard: ({ facility }) => <article>{facility.name}</article> }));
+
 afterEach(() => vi.restoreAllMocks());
 
 function CurrentUrl() {
@@ -175,4 +177,28 @@ it('shows county counts for the active search and offers labelled facilities wit
     { county: 'Machakos', no_recorded_services: 'true', sort: 'relevance', page: 1, page_size: 15 },
     { signal: expect.any(AbortSignal) },
   ));
+});
+
+it('states when a Google Maps sort cannot rank facilities without stored ratings', async () => {
+  const base = { facility_type: 'clinic', services: [], insurers: [], has_google_place: false };
+  const listings = vi.spyOn(api, 'facilities').mockResolvedValue({ total: 2, page: 1, pages: 1, page_size: 15, items: [
+    { ...base, slug: 'first-unrated', name: 'First Unrated Clinic' }, { ...base, slug: 'second-unrated', name: 'Second Unrated Clinic' },
+  ] });
+  vi.spyOn(api, 'services').mockResolvedValue([]);
+  vi.spyOn(api, 'insurers').mockResolvedValue([]);
+  vi.spyOn(api, 'counties').mockResolvedValue([]);
+  const view = render(<MemoryRouter initialEntries={['/find-care/facilities?sort=google_count']}><FindCarePage /></MemoryRouter>);
+  expect(await screen.findByText(/None of these facilities has a stored Google Maps rating/)).toBeInTheDocument();
+  view.unmount();
+
+  const rated = { ...base, slug: 'rated', name: 'Rated Clinic', google_rating: { rating: 4.5, rating_count: 20 } };
+  listings.mockResolvedValue({ total: 2, page: 1, pages: 1, page_size: 15, items: [rated, { ...base, slug: 'unrated', name: 'Unrated Clinic' }] });
+  const second = render(<MemoryRouter initialEntries={['/find-care/facilities?sort=google_rating']}><FindCarePage /></MemoryRouter>);
+  expect(await screen.findByText(/listed alphabetically after rated ones/)).toBeInTheDocument();
+  second.unmount();
+
+  listings.mockResolvedValue({ total: 1, page: 1, pages: 1, page_size: 15, items: [{ ...base, slug: 'plain', name: 'Plain Clinic' }] });
+  render(<MemoryRouter initialEntries={['/find-care/facilities?sort=name']}><FindCarePage /></MemoryRouter>);
+  expect(await screen.findByText('Plain Clinic')).toBeInTheDocument();
+  expect(screen.queryByText(/stored Google Maps rating/)).not.toBeInTheDocument();
 });
